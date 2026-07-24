@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="P2D Market Decision Tool — transparent investment decision journal">
+  <title>P2D Market Decision Tool</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">P2D MARKET</p>
+    <h1>市場分層決策工具</h1>
+    <p class="lead">不是預測下一根 K 線，而是把公司、估值、市場結構與情緒分開，留下可解釋、可回顧的決策紀錄。</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="tabs" aria-label="主要功能">
+    <button class="tab active" data-page="decision">建立決策</button>
+    <button class="tab" data-page="journal">決策紀錄 <span id="entryCount" class="count">0</span></button>
+    <button class="tab" data-page="model">決策模型</button>
+  </nav>
+
+  <section id="decision" class="page active">
+    <form id="decisionForm">
+      <section class="card">
+        <div class="section-head"><span>01</span><div><h2>部位基本資料</h2><p>先定義你在做什麼，不讓持有週期事後漂移。</p></div></div>
+        <div class="grid two">
+          <label>股票代號<input id="ticker" required maxlength="12" placeholder="例如 NVDA"></label>
+          <label>決策類型<select id="actionType"><option>考慮買入</option><option>考慮加碼</option><option>考慮減碼</option><option>考慮賣出</option><option>繼續持有</option></select></label>
+          <label>持有週期<select id="horizon"><option value="day">當日交易</option><option value="swing">數天至數週</option><option value="position">數月至一年</option><option value="invest" selected>一年以上</option></select></label>
+          <label>目前價格（USD）<input id="price" type="number" min="0" step="0.01" required></label>
+          <label>合理價中位數（USD）<input id="fairValue" type="number" min="0" step="0.01"></label>
+          <label>部位占投資資產（%）<input id="positionPct" type="number" min="0" max="100" step="0.1" value="0"></label>
+        </div>
+      </section>
+
+      <section class="card layer company">
+        <div class="section-head"><span>02</span><div><h2>公司層</h2><p>它決定公司是否值得長期持有。</p></div></div>
+        <div id="companySliders" class="grid two"></div>
+        <label class="full">投資邏輯<textarea id="thesis" placeholder="公司為什麼值得持有？真正的價值驅動因素是什麼？"></textarea></label>
+        <label class="full">邏輯失效條件<textarea id="invalidation" placeholder="例如：核心需求消失、毛利率跌破某水準、負債惡化、管理層承諾連續失敗。"></textarea></label>
+      </section>
+
+      <section class="card layer valuation">
+        <div class="section-head"><span>03</span><div><h2>估值層</h2><p>好公司不代表任何價格都值得承擔風險。</p></div></div>
+        <div id="valuationSliders" class="grid two"></div>
+      </section>
+
+      <section class="card layer structure">
+        <div class="section-head"><span>04</span><div><h2>市場結構層</h2><p>只能調整節奏，不能取代公司與估值。</p></div></div>
+        <div class="grid two">
+          <label>VWAP 狀態<select id="vwap"><option value="1">站上且回踩有承接</option><option value="0" selected>附近拉扯／不明確</option><option value="-1">跌破且反抽站不回</option></select></label>
+          <label>Gamma 環境<select id="gamma"><option value="1">正 Gamma，可能壓低波動</option><option value="0" selected>未知／混合</option><option value="-1">負 Gamma，可能放大波動</option></select></label>
+          <label>成交量結構<select id="volume"><option value="1">有利方向放量</option><option value="0" selected>正常／無法判斷</option><option value="-1">不利方向放量</option></select></label>
+          <label>事件風險<select id="eventRisk"><option value="0" selected>沒有迫近的重大事件</option><option value="-1">財報、FOMC、CPI 或重大消息前後</option></select></label>
+        </div>
+        <label class="full">盤中觀察備註<textarea id="structureNote" placeholder="例如：多次回踩 VWAP、尾盤 0DTE、關鍵履約價、流動性突然變薄。"></textarea></label>
+      </section>
+
+      <section class="card layer emotion">
+        <div class="section-head"><span>05</span><div><h2>情緒層</h2><p>確認你是在做判斷，還是在回應刺激。</p></div></div>
+        <div id="emotionSliders" class="grid two"></div>
+        <div class="grid two">
+          <label>現在想行動的主要原因<select id="reason"><option value="fundamental">公司或估值出現新資訊</option><option value="setup">預先定義的交易設定成立</option><option value="price" selected>價格突然動了</option><option value="emotion">怕錯過或受不了浮虧</option></select></label>
+          <label>退出條件<select id="exitPlan"><option value="yes">已明確定義</option><option value="no" selected>沒有或很模糊</option></select></label>
+        </div>
+      </section>
+
+      <div class="action-row">
+        <button type="submit" class="primary">產生決策</button>
+        <button type="button" id="resetBtn" class="secondary">清空</button>
+      </div>
+    </form>
+
+    <section id="resultCard" class="card result hidden" aria-live="polite">
+      <div class="result-top"><div><p class="eyebrow">DECISION RECEIPT</p><h2 id="resultTitle">決策結果</h2></div><div id="decisionBadge" class="decision-badge"></div></div>
+      <div class="score-grid">
+        <div class="score"><span>公司層</span><strong id="companyScore">0</strong><div><i id="companyBar"></i></div></div>
+        <div class="score"><span>估值層</span><strong id="valuationScore">0</strong><div><i id="valuationBar"></i></div></div>
+        <div class="score"><span>情緒干擾</span><strong id="emotionScore">0</strong><div><i id="emotionBar"></i></div></div>
+      </div>
+      <div id="decisionText" class="receipt"></div>
+      <div class="action-row"><button id="saveBtn" class="primary" type="button">儲存這次決策</button><button id="copyBtn" class="secondary" type="button">複製摘要</button></div>
+    </section>
+  </section>
+
+  <section id="journal" class="page">
+    <section class="card">
+      <div class="journal-head"><div><h2>決策紀錄</h2><p>評估流程品質，而不是只用盈虧判斷當初是否合理。</p></div><div class="action-row compact"><button id="exportCsv" class="secondary">匯出 CSV</button><button id="exportJson" class="secondary">匯出 JSON</button><button id="clearJournal" class="danger">清除全部</button></div></div>
+      <div id="journalEmpty" class="empty">尚未儲存任何決策。</div>
+      <div id="journalList" class="journal-list"></div>
+    </section>
+  </section>
+
+  <section id="model" class="page">
+    <section class="card prose">
+      <h2>四層決策模型</h2>
+      <div class="model-grid">
+        <article><b>公司層</b><p>回答「公司未來是否更有價值？」它可以決定持有或退出。</p></article>
+        <article><b>估值層</b><p>回答「目前價格是否值得承擔風險？」它決定倉位大小。</p></article>
+        <article><b>市場結構層</b><p>回答「今天的價格路徑可能如何？」它只調整執行節奏。</p></article>
+        <article><b>情緒層</b><p>回答「我是在分析還是被刺激？」情緒過高時先延遲決策。</p></article>
+      </div>
+      <h3>核心規則</h3>
+      <ol><li>合理的進場也可能立刻失敗。</li><li>盤中訊號失效，不等於公司價值同時失效。</li><li>公司邏輯不足時，VWAP 和 Gamma 不能把它補成好投資。</li><li>高品質決策可能虧錢，低品質決策也可能偶然賺錢。</li><li>先控制部位，再追求判斷準確率。</li></ol>
+    </section>
+  </section>
+</main>
+<footer><div class="wrap">P2D Market · Personal Market Decision Intelligence · 資料只儲存在你的瀏覽器</div></footer>
+<script src="app.js"></script>
+</body>
+</html>
